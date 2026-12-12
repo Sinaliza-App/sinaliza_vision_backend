@@ -56,7 +56,7 @@ app.get('/modules', authMiddleware, async (req, res) => {
         FROM modules m
         LEFT JOIN lessons l ON m.id = l.module_id AND l.is_draft = false
         LEFT JOIN progress p ON l.id = p.lesson_id AND p.user_id = $1
-        WHERE m.is_draft = false OR (SELECT is_admin FROM users WHERE id = $1) = true
+        WHERE m.is_draft = false OR (SELECT (is_admin = true OR role IN ('teacher', 'admin')) FROM users WHERE id = $1)
         GROUP BY m.id
         ORDER BY m.id ASC
       `, [userId]);
@@ -85,7 +85,7 @@ app.get('/lessons', authMiddleware, async (req, res) => {
   try {
     const client = await pool.connect();
     try {
-      let query = 'SELECT * FROM lessons WHERE (is_draft = false OR (SELECT is_admin FROM users WHERE id = $1) = true)';
+      let query = "SELECT * FROM lessons WHERE (is_draft = false OR (SELECT (is_admin = true OR role IN ('teacher', 'admin')) FROM users WHERE id = $1))";
       let params = [req.user.id];
 
       if (module_id) {
